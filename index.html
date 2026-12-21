@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ты — моё любимое приключение</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root { --ink:#4b3b3f; --cream:#fbf3e6; --paper:#fffaf2; --blue:#8fb3df; --blue-d:#5f7fb6; --peach:#f6c3a8; --pink:#e8737f; --green:#8fb08a; --navy:#2b3350; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; background:#1d2036; overflow:hidden; font-family:'Nunito',system-ui,sans-serif; color:var(--ink); user-select:none; -webkit-user-select:none; touch-action:none; }
+#stage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); overflow:hidden; background:#000; box-shadow:0 0 60px rgba(0,0,0,.5); }
+#stage.rot { transform:translate(-50%,-50%) rotate(90deg); }
+#cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.hand { font-family:'Caveat',cursive; }
+button { font-family:inherit; color:inherit; cursor:pointer; border:none; background:none; }
+
+/* ---------- бумажные карточки ---------- */
+.paper { background:var(--paper); border-radius:.6em; box-shadow:0 .25em .9em rgba(60,40,50,.25), inset 0 0 0 .12em rgba(75,59,63,.12); }
+.btn { display:flex; align-items:center; gap:.55em; padding:.5em 1.1em; font-size:1em; font-weight:700; background:rgba(255,250,242,.92); border-radius:.6em; box-shadow:0 .18em .5em rgba(60,40,50,.25); transition:transform .12s, background .12s; }
+.btn:hover { transform:translateY(-.1em); background:#fff; }
+.btn:active { transform:scale(.97); }
+.btn.main { background:var(--blue); color:#fff; }
+.btn.small { font-size:.8em; padding:.4em .8em; }
+.btn[disabled] { opacity:.45; pointer-events:none; }
+
+/* ---------- HUD ---------- */
+#hud { position:absolute; inset:0; pointer-events:none; }
+#tasks { position:absolute; left:.9em; top:.9em; padding:.6em .9em .7em; max-width:16em;  pointer-events:auto; transition:opacity .3s; }
+#tasks h3 { margin:0 0 .3em; font-family:'Caveat'; font-size:1.45em; line-height:1; }
+#tasks .date { font-family:'Caveat'; font-size:1.05em; opacity:.7; }
+#tasks ul { list-style:none; margin:0; padding:0; font-size:.78em; }
+#tasks li { display:flex; gap:.45em; align-items:flex-start; margin:.25em 0; }
+#tasks li .box { flex:0 0 1.15em; height:1.15em; border:.13em solid var(--ink); border-radius:.25em; display:grid; place-items:center; font-size:.9em; font-weight:800; }
+#tasks li.done { opacity:.6; } #tasks li.done span:last-child { text-decoration:line-through; }
+#tasks li.done .box { background:var(--green); color:#fff; border-color:var(--green); }
+#tasks.min ul { display:none; }
+#tasks .cnt { display:none; }
+#tasks.min { width:3.3em; height:3.3em; padding:0; display:grid; place-items:center; text-align:center; cursor:pointer; }
+#tasks.min .date, #tasks.min h3, #tasks.min ul { display:none; }
+#tasks.min .cnt { display:block; font-weight:800; font-size:.85em; line-height:1.05; }
+#tasks.min .cnt b { display:block; font-size:1.25em; }
+body.talking #tasks { opacity:.18; }
+#topbtns { position:absolute; right:.8em; top:.8em; display:flex; gap:.45em; pointer-events:auto; }
+.ib { width:2.4em; height:2.4em; border-radius:50%; background:rgba(255,250,242,.9); box-shadow:0 .15em .45em rgba(60,40,50,.3); font-size:1em; display:grid; place-items:center; }
+.ib svg { width:1.2em; height:1.2em; }
+#hint { position:absolute; left:50%; bottom:1em; transform:translateX(-50%); background:rgba(43,51,80,.75); color:#fff; padding:.35em .9em; border-radius:2em; font-size:.75em; opacity:0; transition:opacity .4s; white-space:nowrap; }
+#hint.on { opacity:1; }
+
+/* ---------- диалоги ---------- */
+#dialog { position:absolute; left:4%; right:4%; bottom:3%; height:27%; display:none; pointer-events:auto; }
+#dialog.top { top:3%; bottom:auto; }
+#dialog.half { right:auto; width:50%; left:3%; height:31%; bottom:3%; }
+#dialog.half.rt { left:auto; right:3%; }
+#dialog.half.top { top:3%; bottom:auto; }
+#dialog.half .box { padding:.7em 1em .7em 6.4em; }
+#dialog.half.noport .box { padding-left:1.1em; }
+#dialog.half .text { font-size:1em; line-height:1.28; }
+#dialog.half #portrait { transform:scale(.78); transform-origin:left bottom; }
+#dialog.on { display:block; animation:pop .25s ease-out; }
+#dialog .box { position:absolute; inset:0; padding:.9em 1.3em .9em 8.6em; }
+#dialog.noport .box { padding-left:1.4em; }
+#portrait { position:absolute; left:.6em; bottom:.5em; width:7.4em; height:7.4em; border-radius:50%; background:#f6e3d3; box-shadow:inset 0 0 0 .18em var(--ink); }
+#dialog.noport #portrait { display:none; }
+#dialog .name { font-family:'Caveat'; font-weight:700; font-size:1.55em; line-height:1; margin-bottom:.15em; color:var(--blue-d); }
+#dialog .name.she { color:#c0546a; } #dialog .name.willy { color:#5e7f3a; }
+#dialog .text { font-size:1.12em; line-height:1.35; }
+#dialog.noport .text { font-style:italic; text-align:center; padding-top:.5em; }
+#dialog .next { position:absolute; right:1em; bottom:.5em; font-size:.9em; animation:bob 1s infinite; opacity:.6; }
+#choices { position:absolute; right:5%; bottom:33%; display:flex; flex-direction:column; gap:.45em; align-items:flex-end; pointer-events:auto; }
+#choices .btn { font-size:1em; min-width:12em; justify-content:center; animation:pop .25s ease-out backwards; }
+
+/* ---------- оверлеи ---------- */
+#overlay { position:absolute; inset:0; display:none; place-items:center; background:rgba(30,30,50,.35); pointer-events:auto; }
+#overlay.on { display:grid; }
+#overlay.clear { background:transparent; }
+.panel { position:relative; padding:1.2em 1.4em; max-width:92%; max-height:92%; animation:pop .3s ease-out; }
+.panel h2 { font-family:'Caveat'; font-size:2em; margin:0 0 .2em; line-height:1; }
+.panel p { margin:.3em 0; }
+.close { position:absolute; right:.4em; top:.3em; font-size:1.5em; width:1.4em; height:1.4em; border-radius:50%; }
+#toast { position:absolute; left:50%; top:1em; transform:translate(-50%,-150%); background:var(--paper); padding:.5em 1.1em; border-radius:2em; box-shadow:0 .2em .7em rgba(0,0,0,.25); font-weight:700; transition:transform .35s; font-size:.9em; white-space:nowrap; pointer-events:none; }
+#toast.on { transform:translate(-50%,0); }
+#fade { position:absolute; inset:0; background:#1d2036; opacity:0; pointer-events:none; transition:opacity .6s; }
+#fade.on { opacity:1; pointer-events:auto; }
+
+/* ---------- меню ---------- */
+#menu { position:absolute; inset:0; display:none; }
+#menu.on { display:block; }
+#menu .title { position:absolute; left:4%; top:5%; font-family:'Caveat'; font-weight:700; font-size:3em; line-height:.95; color:#fff; text-shadow:0 .05em .25em rgba(60,20,40,.55); }
+#menu .tbg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:60% 30%; }
+#menu .tshade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(40,20,40,.55), rgba(40,20,40,.15) 45%, rgba(0,0,0,0) 60%); }
+#menu .title span { display:block; padding-left:.4em; }
+#menu .btns { position:absolute; left:5%; top:34%; display:flex; flex-direction:column; gap:.45em; }
+#menu .btns .btn { min-width:13em; font-size:.92em; }
+#menu .credit { position:absolute; left:6.5%; bottom:4%; font-family:'Caveat'; font-size:1.3em; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+
+/* ---------- карточка главы ---------- */
+.chcard { padding:1.4em 2.6em 1.6em; text-align:center;  }
+.chcard .d { font-family:'Caveat'; font-size:1.6em; opacity:.7; }
+.chcard .t { font-family:'Caveat'; font-weight:700; font-size:3em; line-height:1; }
+.chcard .q { font-family:'Caveat'; font-size:1.35em; margin-top:.4em; color:#8a6a72; max-width:20em; }
+
+/* ---------- альбом / главы ---------- */
+.grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:.7em; margin-top:.6em; max-height:min(56vh, 22em); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; padding-right:.3em; }
+.mem { width:10.5em; padding:.4em .4em .5em; text-align:center; background:#fff; border-radius:.3em; box-shadow:0 .15em .4em rgba(60,40,50,.25); font-size:.85em; transition:transform .15s; }
+.mem:hover { transform:scale(1.05); }
+.mem canvas { width:100%; aspect-ratio:1.6; background:#f6eee2; border-radius:.2em; display:block; }
+.mem .n { font-family:'Caveat'; font-size:1.25em; line-height:1.05; margin-top:.25em; min-height:2.1em; }
+.mem.locked { opacity:.55; } .mem.locked canvas { filter:grayscale(1) blur(1px); }
+.detail { display:flex; gap:1.2em; align-items:flex-start; max-width:46em; }
+.detail .left { flex:0 0 13em; text-align:center; }
+.detail .left canvas { width:13em; height:13em; background:#f6eee2; border-radius:.4em; }
+.detail .note { font-family:'Caveat'; font-size:1.5em; line-height:1.15; }
+.photos { display:flex; gap:.6em; flex-wrap:wrap; margin-top:.6em; }
+.photos img { height:9.5em; border:.35em solid #fff; border-bottom-width:1.2em; box-shadow:0 .15em .5em rgba(0,0,0,.25); cursor:zoom-in; }
+#bigphoto { position:absolute; inset:0; background:rgba(20,20,35,.88); display:none; place-items:center; z-index:5; }
+#bigphoto.on { display:grid; } #bigphoto img { max-width:90%; max-height:90%; border:.4em solid #fff; }
+.chap { width:8.6em; padding:.5em .6em .6em; background:#fff; border-radius:.4em; text-align:left; box-shadow:0 .15em .4em rgba(60,40,50,.25); font-size:.85em; }
+.chap .num { font-size:.75em; font-weight:800; color:var(--blue-d); text-transform:uppercase; }
+.chap .nm { font-family:'Caveat'; font-weight:700; font-size:1.4em; line-height:1; margin:.15em 0; }
+.chap .dt { font-size:.75em; opacity:.6; }
+.chap.lock { opacity:.45; pointer-events:none; } .chap.done { background:#eef6ea; }
+
+/* ---------- мини-игры ---------- */
+.mg { width:44em; max-width:94%; }
+.tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:.5em; margin:.7em 0; }
+.tile { background:#fff; border-radius:.6em; padding:.45em .2em; text-align:center; box-shadow:0 .12em .35em rgba(60,40,50,.2); font-size:.78em; font-weight:700; transition:transform .15s, opacity .3s; }
+.tile .e { font-size:2.1em; display:block; line-height:1.15; }
+.tile:active { transform:scale(.93); }
+.tile.ok { opacity:.25; pointer-events:none; }
+.tile.no { animation:shake .4s; }
+.bar { height:.8em; background:#eadfce; border-radius:1em; overflow:hidden; box-shadow:inset 0 0 0 .1em rgba(75,59,63,.2); }
+.bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--blue),#b9a5d8); transition:width .4s; }
+.say { min-height:1.6em; font-family:'Caveat'; font-size:1.35em; color:#8a5a66; }
+.row { display:flex; gap:.6em; align-items:center; flex-wrap:wrap; }
+.fullmg { position:absolute; inset:0; }
+.fullmg canvas { position:absolute; inset:0; width:100%; height:100%; }
+.fullmg .top { position:absolute; left:50%; top:.8em; transform:translateX(-50%); padding:.35em 1em; font-weight:700; font-size:.9em; text-align:center; }
+
+/* чат */
+.tg { width:26em; height:31em; max-height:97%; display:flex; flex-direction:column; border-radius:1.2em; overflow:hidden; background:#dfe7ef; box-shadow:0 .4em 1.4em rgba(0,0,0,.35); animation:pop .3s ease-out; }
+.tg .hd { display:flex; align-items:center; gap:.6em; padding:.5em .8em; background:#fff; border-bottom:1px solid #e3e6ea; }
+.tg .av { width:2.8em; height:2.8em; flex:none; border-radius:50%; background:linear-gradient(135deg,#f6b6c2,#c98bd6); display:grid; place-items:center; color:#fff; font-weight:800; }
+.tg .av img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+.tg .hd b { display:block; font-size:.95em; } .tg .hd small { color:#4a9be0; font-size:.72em; }
+.tg .skip { font-size:.65em; background:#eef4fa; box-shadow:none; }
+.tg .body { flex:1; overflow-y:auto; padding:.6em; display:flex; flex-direction:column; gap:.28em; background:linear-gradient(160deg,#f3d9d2,#d8d3ec 60%,#cfe0ee); touch-action:pan-y; }
+.tg .body > :first-child { margin-top:auto; }
+.msg { max-width:80%; padding:.38em .65em .3em; border-radius:1em; font-size:.84em; line-height:1.3; animation:pop .2s ease-out; position:relative; word-wrap:break-word; }
+.msg small { font-size:.68em; color:#8a99a8; margin-left:.6em; float:right; margin-top:.35em; white-space:nowrap; }
+.msg.in { background:#fff; align-self:flex-start; border-bottom-left-radius:.3em; }
+.msg.out { background:#dcebfc; align-self:flex-end; border-bottom-right-radius:.3em; } .msg.out small { color:#4a8fd0; }
+.msg.sys { align-self:center; background:rgba(90,80,120,.4); color:#fff; font-size:.72em; border-radius:1em; padding:.2em .8em; }
+.msg.typing { color:#8a99a8; font-style:italic; }
+.msg.bigm { background:none; padding:0; } .msg .big { font-size:2.6em; line-height:1.1; }
+.msg .q { border-left:.2em solid #c98bd6; background:rgba(201,139,214,.12); border-radius:.3em; padding:.15em .45em; margin-bottom:.25em; font-size:.88em; color:#555; }
+.msg.out .q { border-color:#4a8fd0; background:rgba(74,143,208,.12); }
+.msg .q b { display:block; color:#b06ac0; font-size:.9em; } .msg.out .q b { color:#3a7fc0; }
+.msg .stk img { width:2em; border-radius:.8em; display:block; }
+.msg .stk { font-size:4.2em; line-height:1.1; filter:drop-shadow(0 .05em .08em rgba(0,0,0,.2)); }
+.msg .vid { width:9em; height:6em; border-radius:.6em; background:linear-gradient(135deg,#4a4458,#2c2a36); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:1.4em; }
+.msg .vid span { font-size:.5em; opacity:.7; }
+.msg .voice { display:flex; align-items:center; gap:.4em; min-width:10em; }
+.msg .voice .pl { width:1.8em; height:1.8em; border-radius:50%; background:#4a9be0; color:#fff; display:grid; place-items:center; font-size:.85em; flex:0 0 auto; }
+.msg .voice .wv { display:flex; align-items:center; gap:.08em; height:1.4em; flex:1; } .msg .voice .wv i { display:block; width:.14em; background:#4a9be0; border-radius:.1em; opacity:.7; }
+.msg .voice .dur { font-size:.75em; color:#7a8a99; }
+.msg .react { display:inline-block; background:#e8f0fb; border-radius:1em; padding:0 .4em; margin-top:.2em; font-size:.85em; }
+.msg .res { background:#fff; border:1px solid #d7dde5; border-radius:.5em; padding:.4em .6em; font-size:.85em; min-width:12em; }
+.msg .res b { display:block; color:#2a5ca8; margin-bottom:.2em; } .msg .res div { display:flex; justify-content:space-between; gap:1em; } .msg .res i { font-style:normal; font-weight:800; }
+.tg .ft { padding:.45em; background:#fff; min-height:2.9em; }
+.tg .inp { display:flex; align-items:center; gap:.5em; background:#f1f4f8; border-radius:1.4em; padding:.35em .4em .35em .9em; cursor:pointer; font-size:.85em; animation:pop .2s; }
+.tg .inp.key { box-shadow:0 0 0 .15em #f6b6c2; }
+.tg .inp span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tg .send { width:2.1em; height:2.1em; border-radius:50%; background:#4a9be0; color:#fff; font-size:.95em; flex:0 0 auto; }
+.tg .ft .btn { width:100%; justify-content:center; }
+
+/* письмо */
+.letter { width:40em; max-width:92%; height:90%; padding:1.4em 2.2em 1.2em 2.2em; background:#f6f1e4 radial-gradient(ellipse at 30% 20%, #fbf8ef 0%, #f4eee0 60%, #ece4d2 100%); border-radius:.3em; box-shadow:0 .6em 2em rgba(0,0,0,.35), inset 0 0 2.5em rgba(160,130,90,.15); position:relative; overflow:hidden; display:flex; flex-direction:column; }
+.letter .seal { position:absolute; right:1em; top:.8em; width:3.4em; opacity:.95; pointer-events:none; }
+.letter .txt { padding-right:3.6em; }
+.envwrap { background:none !important; box-shadow:none !important; border:0 !important; }
+.env { display:flex; flex-direction:column; align-items:center; gap:.3em; color:#fff; text-shadow:0 .1em .4em rgba(0,0,0,.5); }
+.env img { height:min(62vh,20em); cursor:pointer; filter:drop-shadow(0 .6em 1.2em rgba(0,0,0,.4)); animation:envIn .7s ease-out; }
+@keyframes envIn { from { transform:translateY(1em) scale(.85); opacity:0 } to { transform:none; opacity:1 } }
+.letter .txt { flex:1; font-family:'Caveat'; font-size:1.45em; line-height:1.07; white-space:pre-wrap; overflow-y:auto; }
+.letter .txt b { font-size:1.25em; color:#c0546a; }
+
+#rotate { position:fixed; inset:0; display:none; place-items:center; background:#1d2036; color:#fff; text-align:center; font-size:18px; z-index:10; padding:20px; }
+#rotate.on { display:grid; }
+#rotate .btn { margin:14px auto 0; color:var(--ink); font-size:16px; }
+
+
+#menu .mbg, .cg .cgbg { position:absolute; inset:-5%; width:110%; height:110%; object-fit:cover; filter:blur(1.2em) brightness(.85); }
+#menu .mframe { position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); aspect-ratio:836/376; }
+#menu .mframe img { width:100%; height:100%; display:block; box-shadow:0 0 2em rgba(0,0,0,.35); }
+#menu .hit { position:absolute; border-radius:.6em; transition:background .15s, box-shadow .15s; }
+#menu .hit:hover { background:rgba(255,255,255,.22); box-shadow:0 0 0 .12em rgba(255,255,255,.6); }
+#menu .hit:active { background:rgba(255,255,255,.35); }
+#menu .mextra { position:absolute; right:1em; bottom:.35em; display:flex; gap:.5em; }
+#menu .mextra .btn { font-size:.72em; padding:.3em .8em; }
+.cg { position:absolute; inset:0; overflow:hidden; cursor:pointer; }
+.cg .cgimg { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); max-width:88%; max-height:76%; border:.45em solid #fffaf2; border-radius:.3em; box-shadow:0 .5em 2em rgba(0,0,0,.45); animation:cgin 1.2s ease-out; }
+.cg .cgcap { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); padding:.4em 1.2em; font-family:'Caveat'; font-size:1.6em; white-space:nowrap; }
+.cg .cgtap { position:absolute; right:1.2em; bottom:.6em; color:#fff; font-size:.75em; opacity:.8; text-shadow:0 1px 3px rgba(0,0,0,.5); animation:bob 1.4s infinite; }
+@keyframes cgin { from { opacity:0; transform:translate(-50%,-48%) scale(.96); } }
+@keyframes flash { from { opacity:1; } to { opacity:0; visibility:hidden; } }
+@keyframes pop { from { transform:scale(.92); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes bob { 50% { transform:translateY(.2em); } }
+@keyframes shake { 25% { transform:translateX(-.3em); } 75% { transform:translateX(.3em); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div id="tasks" class="paper" style="display:none"></div>
+    <div id="topbtns" style="display:none">
+      <button class="ib" id="bAlbum" title="Альбом воспоминаний"><svg viewBox="0 0 24 24" fill="none" stroke="#4b3b3f" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></button>
+      <button class="ib" id="bSound" title="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="#4b3b3f" stroke-width="2" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg></button>
+      <button class="ib" id="bMenu" title="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="#4b3b3f" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    </div>
+    <div id="hint"></div>
+  </div>
+  <div id="menu">
+    <img class="tbg" src="cg/title.jpg" alt="">
+    <div class="tshade"></div>
+    <div class="title">Ты — моё<span>любимое приключение ♡</span></div>
+    <div class="btns">
+      <button class="btn main" id="mStart">▶&nbsp; Начать игру</button>
+      <button class="btn" id="mCont">↻&nbsp; Продолжить</button>
+      <button class="btn" id="mChap">🗺️&nbsp; Главы</button>
+      <button class="btn" id="mAlbum">🖼️&nbsp; Альбом воспоминаний</button>
+      <button class="btn" id="mSet">⚙️&nbsp; Настройки</button>
+      <button class="btn" id="mExit">🚪&nbsp; Выход</button>
+    </div>
+    <div class="credit">Создано с любовью ♡</div>
+  </div>
+  <div id="dialog"><div class="box paper"><div class="name"></div><div class="text"></div><div class="next">▼</div></div><canvas id="portrait" width="220" height="220"></canvas></div>
+  <div id="choices"></div>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+  <div id="fade"></div>
+</div>
+<div id="rotate"><div>📱↻<br><br>Поверни телефон горизонтально —<br>так игра будет больше.<br><button class="btn" id="rotOk">Играть так</button></div></div>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="engine.js"></script>
+<script src="story.js"></script>
+</body>
+</html>
