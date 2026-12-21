@@ -479,7 +479,7 @@ function openMemory(m, onClose) {
 // ---------- карта глав ----------
 function openChapters(onClose) {
   const d = openPanel(`<button class="close">×</button><h2>Карта глав</h2><div class="grid"></div>`, 'paper panel');
-  const grid = d.querySelector('.grid');
+  const grid = d.querySelector('.grid'); dragScroll(grid);
   CHAPTERS.forEach((ch, i) => {
     const st = SAVE.done.includes(i) ? 'done' : '';
     const b = document.createElement('button'); b.className = 'chap ' + st;
